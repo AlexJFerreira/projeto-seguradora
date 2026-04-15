@@ -4,6 +4,7 @@ import br.com.alex.project.core.domain.exception.QuoteValidationException;
 import br.com.alex.project.infrastructure.web.dto.ErrorResponse;
 import feign.FeignException;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Path;
@@ -24,7 +25,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("GlobalExceptionHandler")
 class GlobalExceptionHandlerTest {
 
-    private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
+    private final GlobalExceptionHandler handler = new GlobalExceptionHandler(new SimpleMeterRegistry());
 
     @Test
     void givenQuoteValidationException_whenHandled_thenReturns422() {

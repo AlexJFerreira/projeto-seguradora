@@ -11,6 +11,7 @@ API REST para criação e consulta de cotações de seguro, com processamento as
 - [Endereços e interfaces](#endereços-e-interfaces)
 - [Mock Server](#mock-server)
 - [Collection Postman](#collection-postman)
+- [Observabilidade](#observabilidade)
 - [Decisões de projeto](#decisões-de-projeto)
 
 ---
@@ -42,7 +43,7 @@ As seguintes premissas foram assumidas na ausência de requisitos explícitos:
 docker-compose up -d
 ```
 
-Sobe MongoDB, ActiveMQ e Mongo Express e Mockoon.
+Sobe MongoDB, ActiveMQ, Mongo Express, Mockoon, Prometheus e Grafana.
 
 ### 2. Executar a aplicação
 
@@ -108,6 +109,8 @@ Após o envio, a aplicação consome a mensagem e atualiza os campos `insurance_
 | ActiveMQ Broker | `tcp://localhost:61616` | admin / admin |
 | ActiveMQ Web Console | http://localhost:8161/admin/queues.jsp | admin / admin |
 | Mockoon (mock do serviço externo) | http://localhost:3000 | — |
+| Prometheus | http://localhost:9090 | — |
+| Grafana | http://localhost:3001 | admin / admin |
 
 ### API e documentação
 
@@ -261,6 +264,103 @@ Cobre violações de regras de domínio validadas após busca nos serviços exte
 | Prêmio mensal abaixo do mínimo |
 | Prêmio mensal acima do máximo |
 | Total de cobertura diverge da soma |
+
+---
+
+## Observabilidade
+
+A stack de observabilidade é composta por **Micrometer** (coleta de métricas e tracing), **Prometheus** (scraping e armazenamento) e **Grafana** (visualização). Tudo sobe automaticamente via `docker-compose up -d`.
+
+---
+
+### Rastreabilidade (Tracing)
+
+O projeto usa `micrometer-tracing-bridge-otel` para instrumentação de rastreamento distribuído com a API do OpenTelemetry. A amostragem está configurada em **100%** para ambiente local:
+
+```properties
+management.tracing.sampling.probability=1.0
+```
+
+Cada requisição recebe automaticamente um `traceId` e um `spanId`, que são propagados nos headers HTTP (formato W3C Trace Context / B3) e injetados no contexto MDC do logging. Isso permite correlacionar logs de uma mesma requisição, mesmo em fluxos assíncronos:
+
+```
+INFO [..., traceId=3f2a1b..., spanId=9c4d...] CreateInsuranceQuoteInteractor - Valid quote: product=..., offer=...
+INFO [..., traceId=3f2a1b..., spanId=1e7f...] InsuranceQuoteMessagingGateway - (publish)
+```
+
+A instrumentação está preparada para exportar traces para qualquer coletor compatível com OTEL (Zipkin, Jaeger, OTEL Collector) — bastaria adicionar a dependência do exporter e configurar o endpoint no `application.properties`.
+
+---
+
+### Métricas de negócio
+
+Contadores customizados registrados via Micrometer, expostos em `/actuator/prometheus` e coletados pelo Prometheus a cada 15 segundos.
+
+| Métrica (Prometheus) | Origem | Descrição |
+|---|---|---|
+| `insurance_quotes_total` | `CreateInsuranceQuoteInteractor` | Cotações criadas com sucesso |
+| `insurance_quote_created_by_category_total{category}` | `CreateInsuranceQuoteInteractor` | Cotações criadas por categoria (HOME, AUTO, VIDA…) |
+| `insurance_quote_event_published_total` | `InsuranceQuoteMessagingGateway` | Eventos de cotação publicados na fila JMS |
+| `insurance_quote_event_consumed_total` | `InsuranceQuoteMessageListener` | Eventos de cotação consumidos da fila JMS |
+| `insurance_policy_event_consumed_total` | `PolicyIssuedMessageListener` | Eventos de apólice emitida consumidos com sucesso |
+| `insurance_policy_event_failed_total{reason}` | `PolicyIssuedMessageListener` | Eventos de apólice descartados por falha de desserialização |
+| `insurance_policy_processed_total` | `ProcessPolicyIssuedInteractor` | Apólices vinculadas a cotações com sucesso |
+| `insurance_quote_error_total{type}` | `GlobalExceptionHandler` | Erros por tipo: `validation`, `bad_request`, `not_found`, `circuit_breaker_open` |
+
+> Todos os contadores de negócio são pré-registrados no construtor de cada componente, garantindo que apareçam no Prometheus desde o startup da aplicação (valor `0.0`), sem necessidade de aguardar o primeiro evento.
+
+---
+
+### Métricas de infraestrutura
+
+Coletadas automaticamente pelo Spring Boot Actuator + Micrometer, sem instrumentação adicional no código.
+
+| Grupo | Métricas |
+|---|---|
+| **JVM — Memória** | `jvm_memory_used_bytes{area="heap"}` — uso atual do heap por pool |
+| **JVM — Threads** | `jvm_threads_live_threads`, `jvm_threads_daemon_threads`, `jvm_threads_states_threads{state="blocked"}` |
+| **JVM — GC** | `jvm_gc_pause_seconds_sum` — tempo acumulado de pausas de GC por causa e ação |
+| **CPU** | `process_cpu_usage` (processo JVM), `system_cpu_usage` (máquina) |
+| **HTTP** | `http_server_requests_seconds_count` — taxa de requisições por status e URI |
+| **Circuit Breaker** | `resilience4j_circuitbreaker_state{state}` — estado dos circuit breakers (open / closed) por instância |
+| **MongoDB** | `mongodb_driver_commands_seconds` — latência dos comandos ao MongoDB |
+
+---
+
+### Dashboard Grafana
+
+Acesse em **http://localhost:3001** com `admin / admin`. O dashboard **Insurance API** é provisionado automaticamente na pasta *Insurance API*.
+
+O dashboard é dividido em três grupos de painéis:
+
+#### Negócio
+
+| Painel | Tipo | O que mostra |
+|---|---|---|
+| Total Quotes Created | Stat | Total acumulado de cotações criadas desde o último restart |
+| Quotes Created by Category | Time series | Taxa de criação por categoria (req/min) nos últimos 5 minutos |
+| Policies Processed | Stat | Total de apólices vinculadas a cotações |
+| Events Published | Stat | Total de eventos de cotação publicados na fila |
+| Events Consumed | Stat | Total de eventos de cotação consumidos da fila |
+| Policy Events Failed | Stat | Total de eventos de apólice descartados por erro (vermelho se > 0) |
+
+#### Fluxo e erros
+
+| Painel | Tipo | O que mostra |
+|---|---|---|
+| Errors by Type | Time series | Taxa de erros por tipo (validation, bad_request, not_found, circuit_breaker_open) |
+| Policy Event Flow | Time series | Taxa de eventos de apólice consumidos vs. falhos |
+
+#### Infraestrutura
+
+| Painel | Tipo | O que mostra |
+|---|---|---|
+| HTTP Requests | Time series | Taxa de requisições HTTP por status code e URI (req/min) |
+| Circuit Breaker State | Time series | Estado dos circuit breakers ao longo do tempo |
+| JVM Heap Used | Time series | Uso de memória heap por pool de geração |
+| JVM Threads | Time series | Threads live, daemon e blocked |
+| CPU Usage | Time series | CPU do processo JVM e do sistema (0–100%) |
+| JVM GC Pause Time | Time series | Taxa de tempo gasto em pausas de GC por causa |
 
 ---
 

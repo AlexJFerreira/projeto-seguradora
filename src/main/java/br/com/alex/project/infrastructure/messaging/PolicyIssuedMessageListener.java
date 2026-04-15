@@ -5,6 +5,8 @@ import br.com.alex.project.infrastructure.config.JmsConfig;
 import br.com.alex.project.core.domain.PolicyIssuedEvent;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jms.annotation.JmsListener;
@@ -17,11 +19,21 @@ public class PolicyIssuedMessageListener {
 
     private final ProcessPolicyIssuedUseCase processPolicyIssuedUseCase;
     private final ObjectMapper objectMapper;
+    private final Counter consumedCounter;
+    private final Counter failedCounter;
 
     public PolicyIssuedMessageListener(ProcessPolicyIssuedUseCase processPolicyIssuedUseCase,
-                                       ObjectMapper objectMapper) {
+                                       ObjectMapper objectMapper,
+                                       MeterRegistry meterRegistry) {
         this.processPolicyIssuedUseCase = processPolicyIssuedUseCase;
         this.objectMapper = objectMapper;
+        this.consumedCounter = Counter.builder("insurance.policy.event.consumed")
+                .description("Policy events successfully processed")
+                .register(meterRegistry);
+        this.failedCounter = Counter.builder("insurance.policy.event.failed")
+                .description("Policy events that failed to be processed")
+                .tag("reason", "deserialization_error")
+                .register(meterRegistry);
     }
 
     @JmsListener(destination = JmsConfig.QUEUE_INSURANCE_POLICIES, containerFactory = "policiesContainerFactory")
@@ -35,8 +47,10 @@ public class PolicyIssuedMessageListener {
                     event.issuedAt());
 
             processPolicyIssuedUseCase.execute(event);
+            consumedCounter.increment();
         } catch (JsonProcessingException e) {
             log.error("Failed to deserialize message from queue '{}': payload={}", JmsConfig.QUEUE_INSURANCE_POLICIES, payload, e);
+            failedCounter.increment();
         }
     }
 

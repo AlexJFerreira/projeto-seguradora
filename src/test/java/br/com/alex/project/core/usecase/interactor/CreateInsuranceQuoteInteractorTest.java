@@ -21,6 +21,8 @@ import br.com.alex.project.core.usecase.gateway.OfferGateway;
 import br.com.alex.project.core.usecase.gateway.ProductGateway;
 import br.com.alex.project.core.usecase.gateway.SaveInsuranceQuoteGateway;
 import br.com.alex.project.util.TestFixtures;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,6 +31,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
@@ -49,6 +52,9 @@ class CreateInsuranceQuoteInteractorTest {
 
   @Mock
   private QuoteValidatorChainFactory chainFactory;
+
+  @Spy
+  private MeterRegistry meterRegistry = new SimpleMeterRegistry();
 
   @InjectMocks
   private CreateInsuranceQuoteInteractor interactor;

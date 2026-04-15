@@ -11,6 +11,8 @@ import br.com.alex.project.core.domain.Offer;
 import br.com.alex.project.core.domain.Product;
 import br.com.alex.project.core.domain.exception.QuoteValidationException;
 import br.com.alex.project.core.domain.validation.QuoteValidationContext;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -25,17 +27,24 @@ public class CreateInsuranceQuoteInteractor implements CreateInsuranceQuoteUseCa
     private final SaveInsuranceQuoteGateway saveInsuranceQuoteGateway;
     private final InsuranceQuoteEventGateway eventGateway;
     private final QuoteValidatorChainFactory chainFactory;
+    private final MeterRegistry meterRegistry;
+    private final Counter createdCounter;
 
     public CreateInsuranceQuoteInteractor(ProductGateway productGateway,
                                           OfferGateway offerGateway,
                                           SaveInsuranceQuoteGateway saveInsuranceQuoteGateway,
                                           InsuranceQuoteEventGateway eventGateway,
-                                          QuoteValidatorChainFactory chainFactory) {
+                                          QuoteValidatorChainFactory chainFactory,
+                                          MeterRegistry meterRegistry) {
         this.productGateway = productGateway;
         this.offerGateway = offerGateway;
         this.saveInsuranceQuoteGateway = saveInsuranceQuoteGateway;
         this.eventGateway = eventGateway;
         this.chainFactory = chainFactory;
+        this.meterRegistry = meterRegistry;
+        this.createdCounter = Counter.builder("insurance.quotes")
+                .description("Insurance quotes successfully created")
+                .register(meterRegistry);
     }
 
     @Override
@@ -55,6 +64,9 @@ public class CreateInsuranceQuoteInteractor implements CreateInsuranceQuoteUseCa
         final Long id = saveInsuranceQuoteGateway.save(quote);
 
         eventGateway.publish(toEvent(id, quote));
+
+        createdCounter.increment();
+        meterRegistry.counter("insurance.quote.created.by.category", "category", quote.category()).increment();
     }
 
     private InsuranceQuoteEvent toEvent(Long id, InsuranceQuote quote) {
