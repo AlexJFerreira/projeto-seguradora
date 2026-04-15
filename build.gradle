@@ -1,0 +1,166 @@
+plugins {
+    id 'java'
+    id 'jacoco'
+    id 'org.springframework.boot' version '3.4.4'
+    id 'io.spring.dependency-management' version '1.1.7'
+    id 'org.springframework.cloud.contract' version '4.2.1'
+    id 'info.solidsoft.pitest' version '1.19.0'
+}
+
+group = 'br.com.alex'
+version = '0.0.1-SNAPSHOT'
+description = 'project'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+ext {
+    set('springCloudVersion', '2024.0.1')
+}
+
+jacoco {
+    toolVersion = '0.8.12'
+}
+
+dependencyManagement {
+    imports {
+        mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"
+    }
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'io.micrometer:micrometer-registry-prometheus'
+    implementation 'io.micrometer:micrometer-tracing-bridge-otel'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-data-mongodb'
+    implementation 'org.springframework.boot:spring-boot-starter-cache'
+    implementation 'com.github.ben-manes.caffeine:caffeine'
+    implementation 'org.springframework.cloud:spring-cloud-starter-openfeign'
+    implementation 'org.springframework.cloud:spring-cloud-starter-circuitbreaker-resilience4j'
+    implementation 'org.springframework.boot:spring-boot-starter-aop'
+    implementation 'org.springframework.boot:spring-boot-starter-activemq'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.3'
+    implementation("org.pitest:pitest:1.19.0")
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'com.tngtech.archunit:archunit-junit5:1.3.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+    testImplementation 'org.testcontainers:junit-jupiter'
+    testImplementation 'org.testcontainers:mongodb'
+    testImplementation 'org.testcontainers:activemq'
+    testImplementation 'org.springframework.cloud:spring-cloud-contract-wiremock'
+    testImplementation 'io.rest-assured:rest-assured'
+    testImplementation 'org.springframework.cloud:spring-cloud-starter-contract-verifier'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    finalizedBy jacocoTestReport
+
+    // TestContainers: support Colima on macOS (no /var/run/docker.sock).
+    // Ryuk is disabled because it fails to start inside the Colima VM;
+    // container cleanup happens via the JVM shutdown hook instead.
+    def dockerHost = System.getenv('DOCKER_HOST') ?: ''
+    if (!dockerHost && !new File('/var/run/docker.sock').exists()) {
+        def colimaSocket = new File("${System.getProperty('user.home')}/.colima/default/docker.sock")
+        if (colimaSocket.exists()) {
+            environment 'DOCKER_HOST', "unix://${colimaSocket.absolutePath}"
+            environment 'TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE', colimaSocket.absolutePath
+        }
+    }
+    environment 'TESTCONTAINERS_RYUK_DISABLED', 'true'
+}
+
+contracts {
+    testFramework = org.springframework.cloud.contract.verifier.config.TestFramework.JUNIT5
+    testMode = 'MockMvc'
+    baseClassForTests = 'br.com.alex.project.contract.ContractVerifierBase'
+    contractsDslDir = file('src/test/resources/contracts')
+}
+
+sourceSets {
+    test {
+        java {
+            srcDir "${layout.buildDirectory.get()}/generated-test-sources/contractTest"
+        }
+    }
+}
+
+tasks.named('compileTestJava') {
+    dependsOn 'generateContractTests'
+}
+
+pitest {
+    junit5PluginVersion = '1.2.1'
+    targetClasses = ['br.com.alex.project.*']
+    excludedClasses = [
+        'br.com.alex.project.ProjectApplication',
+        'br.com.alex.project.infrastructure.config.*',
+        'br.com.alex.project.infrastructure.web.PingController',
+        'br.com.alex.project.infrastructure.web.dto.*',
+        'br.com.alex.project.infrastructure.client.dto.*',
+        'br.com.alex.project.infrastructure.persistence.document.*',
+        'br.com.alex.project.core.domain.Customer',
+        'br.com.alex.project.core.domain.InsuranceQuote',
+        'br.com.alex.project.core.domain.InsuranceQuoteEvent',
+        'br.com.alex.project.core.domain.InsuranceQuoteResult',
+        'br.com.alex.project.core.domain.MonthlyPremiumAmount',
+        'br.com.alex.project.core.domain.Offer',
+        'br.com.alex.project.core.domain.Product',
+        'br.com.alex.project.core.domain.PolicyIssuedEvent',
+        'br.com.alex.project.core.domain.validation.QuoteValidationContext',
+    ]
+    excludedTestClasses = [
+        'br.com.alex.project.architecture.*',
+        'br.com.alex.project.contract.*',
+        '*IT',
+        '*IntegrationTest',
+    ]
+    mutators = ['STRONGER']
+    outputFormats = ['HTML', 'XML']
+    timestampedReports = false
+    threads = 4
+    avoidCallsTo = ['org.slf4j.Logger', 'org.slf4j.LoggerFactory']
+}
+
+jacocoTestReport {
+    dependsOn test
+    reports {
+        xml.required = true
+        html.required = true
+    }
+    afterEvaluate {
+        classDirectories.setFrom(files(classDirectories.files.collect {
+            fileTree(dir: it, exclude: [
+                '**/ProjectApplication.class',
+                '**/infrastructure/config/FeignConfig.class',
+                '**/infrastructure/config/OpenApiConfig.class',
+                '**/infrastructure/config/JmsConfig.class',
+                '**/infrastructure/config/CacheConfig.class',
+                '**/infrastructure/web/PingController.class',
+                '**/core/domain/Customer.class',
+                '**/core/domain/InsuranceQuote.class',
+                '**/core/domain/InsuranceQuoteEvent.class',
+                '**/core/domain/InsuranceQuoteResult.class',
+                '**/core/domain/MonthlyPremiumAmount.class',
+                '**/core/domain/Offer.class',
+                '**/core/domain/Product.class',
+                '**/core/domain/PolicyIssuedEvent.class',
+                '**/core/domain/validation/QuoteValidationContext.class',
+                '**/infrastructure/web/dto/**',
+                '**/infrastructure/client/dto/**',
+                '**/infrastructure/persistence/document/**',
+            ])
+        }))
+    }
+}

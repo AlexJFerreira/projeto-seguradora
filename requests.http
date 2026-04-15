@@ -1,0 +1,233 @@
+### =========================================================
+### Insurance Quote API - Manual requests
+###
+### Registered mock IDs (port 3000):
+###
+### Products:
+###   1b2da7cc-b367-4196-8a78-9cfeec21f587  Life Insurance
+###     offers: adc56d77 (Family Life), bdc56d77 (Individual Life)
+###   2c3eb8dd-c478-2307-bcde-af2345678901  Home Insurance
+###     offers: cdc56d77 (Premium Home)
+###
+### Offers:
+###   adc56d77-348c-4bf0-a9f2-0cb8d7c70c56  Family Life Insurance    (product 1)
+###   bdc56d77-348c-4bf0-a9f2-0cb8d7c70c56  Individual Life Insurance (product 1)
+###   cdc56d77-348c-4bf0-a9f2-0cb8d7c70c56  Premium Home Insurance   (product 2)
+###
+### Any other ID returns HTTP 404 from the mock.
+### =========================================================
+
+### [1] Health check
+GET http://localhost:8080/ping
+
+### =========================================================
+### [2] Get quote by ID
+### =========================================================
+GET http://localhost:8080/insurance-quotes/1
+
+### =========================================================
+### [3] Create quote - product 1 + offer 1 (Family Life)
+###     Expects HTTP 201
+### =========================================================
+POST http://localhost:8080/insurance-quotes
+Content-Type: application/json
+
+{
+  "product_id": "1b2da7cc-b367-4196-8a78-9cfeec21f587",
+  "offer_id": "adc56d77-348c-4bf0-a9f2-0cb8d7c70c56",
+  "category": "LIFE",
+  "total_monthly_premium_amount": 75.25,
+  "total_coverage_amount": 825000.00,
+  "coverages": {
+    "Incêndio": 250000.00,
+    "Desastres naturais": 500000.00,
+    "Responsabilidade civil": 75000.00
+  },
+  "assistances": [
+    "Chaveiro 24h",
+    "Assistência Funerária"
+  ],
+  "customer": {
+    "document_number": "36205578900",
+    "name": "John Wick",
+    "type": "NATURAL",
+    "gender": "MALE",
+    "date_of_birth": "1973-05-02",
+    "email": "johnwick@gmail.com",
+    "phone_number": 11950503030
+  }
+}
+
+### =========================================================
+### [4] Create quote - product 2 + offer 3 (Premium Home)
+###     Expects HTTP 201
+### =========================================================
+POST http://localhost:8080/insurance-quotes
+Content-Type: application/json
+
+{
+  "product_id": "2c3eb8dd-c478-2307-bcde-af2345678901",
+  "offer_id": "cdc56d77-348c-4bf0-a9f2-0cb8d7c70c56",
+  "category": "HOME",
+  "total_monthly_premium_amount": 80.00,
+  "total_coverage_amount": 825000.00,
+  "coverages": {
+    "Incêndio": 250000.00,
+    "Desastres naturais": 500000.00,
+    "Responsabilidade civil": 75000.00
+  },
+  "assistances": [
+    "Encanador",
+    "Chaveiro 24h",
+    "Controle de pragas"
+  ],
+  "customer": {
+    "document_number": "98765432100",
+    "name": "Jane Doe",
+    "type": "NATURAL",
+    "gender": "FEMALE",
+    "date_of_birth": "1985-11-20",
+    "email": "janedoe@gmail.com",
+    "phone_number": 11988887777
+  }
+}
+
+### =========================================================
+### [5] Publish event manually to ActiveMQ queue
+###     (bypasses creation/validation flow)
+###     Expects HTTP 202
+### =========================================================
+POST http://localhost:8080/insurance-quotes/events
+Content-Type: application/json
+
+{
+  "id": 1,
+  "productId": "1b2da7cc-b367-4196-8a78-9cfeec21f587",
+  "offerId": "adc56d77-348c-4bf0-a9f2-0cb8d7c70c56",
+  "category": "LIFE",
+  "totalMonthlyPremiumAmount": 75.25,
+  "totalCoverageAmount": 825000.00,
+  "coverages": {
+    "Incêndio": 250000.00,
+    "Desastres naturais": 500000.00,
+    "Responsabilidade civil": 75000.00
+  },
+  "assistances": [
+    "Chaveiro 24h",
+    "Assistência Funerária"
+  ]
+}
+
+### =========================================================
+### [6] Simulate policy issuance via ActiveMQ (web console)
+###
+### The queue "queue.insurance.policies" is consumed by the app.
+### To send manually, open:
+###   http://localhost:8161/admin/send.jsp?JMSDestination=queue.insurance.policies&JMSDestinationType=queue
+###   Login: admin / admin
+###
+### Message body (JSON):
+### {
+###   "policyId": "POL-2024-000001",
+###   "quoteId": 1,
+###   "issuedAt": "2024-06-01T10:30:00"
+### }
+###
+### The app will update the quote record in MongoDB
+### adding the fields insurancePolicyId and issuedAt.
+### =========================================================
+
+### =========================================================
+### [7] Invalid quote - offer does not belong to product
+###     Expects HTTP 422
+### =========================================================
+POST http://localhost:8080/insurance-quotes
+Content-Type: application/json
+
+{
+  "product_id": "1b2da7cc-b367-4196-8a78-9cfeec21f587",
+  "offer_id": "cdc56d77-348c-4bf0-a9f2-0cb8d7c70c56",
+  "category": "LIFE",
+  "total_monthly_premium_amount": 75.25,
+  "total_coverage_amount": 825000.00,
+  "coverages": {
+    "Incêndio": 250000.00,
+    "Desastres naturais": 500000.00,
+    "Responsabilidade civil": 75000.00
+  },
+  "assistances": [
+    "Chaveiro 24h"
+  ],
+  "customer": {
+    "document_number": "36205578900",
+    "name": "John Wick",
+    "type": "NATURAL",
+    "gender": "MALE",
+    "date_of_birth": "1973-05-02",
+    "email": "johnwick@gmail.com",
+    "phone_number": 11950503030
+  }
+}
+
+### =========================================================
+### [8] Invalid quote - coverage not available in offer
+###     Expects HTTP 422
+### =========================================================
+POST http://localhost:8080/insurance-quotes
+Content-Type: application/json
+
+{
+  "product_id": "1b2da7cc-b367-4196-8a78-9cfeec21f587",
+  "offer_id": "adc56d77-348c-4bf0-a9f2-0cb8d7c70c56",
+  "category": "LIFE",
+  "total_monthly_premium_amount": 60.00,
+  "total_coverage_amount": 400000.00,
+  "coverages": {
+    "Incêndio": 250000.00,
+    "CoberturaInvalida": 150000.00
+  },
+  "assistances": [
+    "Chaveiro 24h"
+  ],
+  "customer": {
+    "document_number": "36205578900",
+    "name": "John Wick",
+    "type": "NATURAL",
+    "gender": "MALE",
+    "date_of_birth": "1973-05-02",
+    "email": "johnwick@gmail.com",
+    "phone_number": 11950503030
+  }
+}
+
+### =========================================================
+### [9] Unknown product ID - mock returns 404, treated as Optional.empty()
+###     Expects HTTP 422
+### =========================================================
+POST http://localhost:8080/insurance-quotes
+Content-Type: application/json
+
+{
+  "product_id": "00000000-0000-0000-0000-000000000000",
+  "offer_id": "adc56d77-348c-4bf0-a9f2-0cb8d7c70c56",
+  "category": "LIFE",
+  "total_monthly_premium_amount": 75.25,
+  "total_coverage_amount": 825000.00,
+  "coverages": {
+    "Incêndio": 250000.00,
+    "Desastres naturais": 500000.00,
+    "Responsabilidade civil": 75000.00
+  },
+  "assistances": [
+    "Chaveiro 24h"
+  ],
+  "customer": {
+    "document_number": "36205578900",
+    "name": "John Wick",
+    "type": "NATURAL",
+    "gender": "MALE",
+    "date_of_birth": "1973-05-02",
+    "email": "johnwick@gmail.com",
+    "phone_number": 11950503030
+  }
+}

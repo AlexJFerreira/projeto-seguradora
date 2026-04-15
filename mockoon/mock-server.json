@@ -1,0 +1,359 @@
+{
+  "uuid": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "lastMigration": 33,
+  "name": "Mock Server",
+  "endpointPrefix": "",
+  "latency": 0,
+  "port": 3000,
+  "hostname": "0.0.0.0",
+  "folders": [],
+  "routes": [
+    {
+      "uuid": "11111111-1111-1111-1111-111111111111",
+      "type": "http",
+      "documentation": "Returns a product by ID. Registered IDs: 1b2da7cc (Seguro de Vida), 2c3eb8dd (Seguro Residencial), 3d4fc9ee (Seguro Auto). Returns 404 for any other ID.",
+      "method": "get",
+      "endpoint": "products/:id",
+      "responses": [
+        {
+          "uuid": "aa000001-0000-0000-0000-000000000001",
+          "body": "{\n  \"id\": \"1b2da7cc-b367-4196-8a78-9cfeec21f587\",\n  \"name\": \"Seguro de Vida\",\n  \"created_at\": \"2021-07-01T00:00:00Z\",\n  \"active\": true,\n  \"offers\": [\n    \"adc56d77-348c-4bf0-908f-22d402ee715c\",\n    \"bdc56d77-348c-4bf0-908f-22d402ee715c\",\n    \"cdc56d77-348c-4bf0-908f-22d402ee715c\"\n  ]\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Product 1 - Seguro de Vida",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "params",
+              "modifier": "id",
+              "value": "1b2da7cc-b367-4196-8a78-9cfeec21f587",
+              "invert": false,
+              "operator": "equals"
+            }
+          ],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "callbacks": []
+        },
+        {
+          "uuid": "aa000002-0000-0000-0000-000000000002",
+          "body": "{\n  \"id\": \"2c3eb8dd-c478-2307-bcde-af2345678901\",\n  \"name\": \"Seguro Residencial\",\n  \"created_at\": \"2022-03-15T00:00:00Z\",\n  \"active\": true,\n  \"offers\": [\n    \"ddc56d77-348c-4bf0-908f-22d402ee715c\",\n    \"edc56d77-348c-4bf0-908f-22d402ee715c\"\n  ]\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Product 2 - Seguro Residencial",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "params",
+              "modifier": "id",
+              "value": "2c3eb8dd-c478-2307-bcde-af2345678901",
+              "invert": false,
+              "operator": "equals"
+            }
+          ],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "callbacks": []
+        },
+        {
+          "uuid": "aa000003-0000-0000-0000-000000000003",
+          "body": "{\n  \"id\": \"3d4fc9ee-d589-3418-cdef-b03456789012\",\n  \"name\": \"Seguro Auto\",\n  \"created_at\": \"2023-06-10T00:00:00Z\",\n  \"active\": true,\n  \"offers\": [\n    \"fdc56d77-348c-4bf0-908f-22d402ee715c\",\n    \"3b9f84af-7dc3-42f1-b8e5-b1732f1592e7\"\n  ]\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Product 3 - Seguro Auto",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "params",
+              "modifier": "id",
+              "value": "3d4fc9ee-d589-3418-cdef-b03456789012",
+              "invert": false,
+              "operator": "equals"
+            }
+          ],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "callbacks": []
+        },
+        {
+          "uuid": "aa000005-0000-0000-0000-000000000005",
+          "body": "{\n  \"id\": \"b3c4d5e6-f7a8-4b9c-d0e1-f2a3b4c5d6e7\",\n  \"name\": \"Seguro Viagem\",\n  \"created_at\": \"2020-01-01T00:00:00Z\",\n  \"active\": false,\n  \"offers\": [\n    \"c4d5e6f7-a8b9-4c0d-e1f2-a3b4c5d6e7f8\"\n  ]\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Product 4 - Seguro Viagem (inactive)",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "params",
+              "modifier": "id",
+              "value": "b3c4d5e6-f7a8-4b9c-d0e1-f2a3b4c5d6e7",
+              "invert": false,
+              "operator": "equals"
+            }
+          ],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "callbacks": []
+        },
+        {
+          "uuid": "aa000404-0000-0000-0000-000000000404",
+          "body": "{\n  \"status\": 404,\n  \"message\": \"Product not found\"\n}",
+          "latency": 0,
+          "statusCode": 404,
+          "label": "Product not found (fallback)",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "callbacks": []
+        }
+      ],
+      "enabled": true,
+      "responseMode": "RULES"
+    },
+    {
+      "uuid": "22222222-2222-2222-2222-222222222222",
+      "type": "http",
+      "documentation": "Returns an offer by ID. Registered IDs: adc56d77 (Seguro de Vida Familiar - product 1), ddc56d77 (Seguro Residencial Essencial - product 2), fdc56d77 (Seguro Auto Completo - product 3). Returns 404 for any other ID.",
+      "method": "get",
+      "endpoint": "offers/:id",
+      "responses": [
+        {
+          "uuid": "bb000001-0000-0000-0000-000000000001",
+          "body": "{\n  \"id\": \"adc56d77-348c-4bf0-908f-22d402ee715c\",\n  \"product_id\": \"1b2da7cc-b367-4196-8a78-9cfeec21f587\",\n  \"name\": \"Seguro de Vida Familiar\",\n  \"created_at\": \"2021-07-01T00:00:00Z\",\n  \"active\": true,\n  \"coverages\": {\n    \"Incêndio\": 500000.00,\n    \"Desastres naturais\": 600000.00,\n    \"Responsabiliadade civil\": 80000.00,\n    \"Roubo\": 100000.00\n  },\n  \"assistances\": [\n    \"Encanador\",\n    \"Eletricista\",\n    \"Chaveiro 24h\",\n    \"Assistência Funerária\"\n  ],\n  \"monthly_premium_amount\": {\n    \"max_amount\": 100.74,\n    \"min_amount\": 50.00,\n    \"suggested_amount\": 60.25\n  }\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Offer 1 - Seguro de Vida Familiar (product 1)",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "params",
+              "modifier": "id",
+              "value": "adc56d77-348c-4bf0-908f-22d402ee715c",
+              "invert": false,
+              "operator": "equals"
+            }
+          ],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "callbacks": []
+        },
+        {
+          "uuid": "bb000002-0000-0000-0000-000000000002",
+          "body": "{\n  \"id\": \"ddc56d77-348c-4bf0-908f-22d402ee715c\",\n  \"product_id\": \"2c3eb8dd-c478-2307-bcde-af2345678901\",\n  \"name\": \"Seguro Residencial Essencial\",\n  \"created_at\": \"2022-03-15T00:00:00Z\",\n  \"active\": true,\n  \"coverages\": {\n    \"Incêndio\": 400000.00,\n    \"Desastres naturais\": 500000.00,\n    \"Responsabiliadade civil\": 70000.00,\n    \"Roubo\": 80000.00\n  },\n  \"assistances\": [\n    \"Encanador\",\n    \"Eletricista\",\n    \"Chaveiro 24h\",\n    \"Controle de pragas\"\n  ],\n  \"monthly_premium_amount\": {\n    \"max_amount\": 95.60,\n    \"min_amount\": 45.00,\n    \"suggested_amount\": 55.50\n  }\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Offer 2 - Seguro Residencial Essencial (product 2)",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "params",
+              "modifier": "id",
+              "value": "ddc56d77-348c-4bf0-908f-22d402ee715c",
+              "invert": false,
+              "operator": "equals"
+            }
+          ],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "callbacks": []
+        },
+        {
+          "uuid": "bb000003-0000-0000-0000-000000000003",
+          "body": "{\n  \"id\": \"fdc56d77-348c-4bf0-908f-22d402ee715c\",\n  \"product_id\": \"3d4fc9ee-d589-3418-cdef-b03456789012\",\n  \"name\": \"Seguro Auto Completo\",\n  \"created_at\": \"2023-06-10T00:00:00Z\",\n  \"active\": true,\n  \"coverages\": {\n    \"Colisão\": 550000.00,\n    \"Desastres naturais\": 650000.00,\n    \"Responsabiliadade civil\": 90000.00,\n    \"Roubo\": 110000.00\n  },\n  \"assistances\": [\n    \"Guincho 24h\",\n    \"Chaveiro 24h\",\n    \"Assistência mecânica\",\n    \"Assistência Funerária\"\n  ],\n  \"monthly_premium_amount\": {\n    \"max_amount\": 110.80,\n    \"min_amount\": 55.00,\n    \"suggested_amount\": 70.00\n  }\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Offer 3 - Seguro Auto Completo (product 3)",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "params",
+              "modifier": "id",
+              "value": "fdc56d77-348c-4bf0-908f-22d402ee715c",
+              "invert": false,
+              "operator": "equals"
+            }
+          ],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "callbacks": []
+        },
+        {
+          "uuid": "bb000005-0000-0000-0000-000000000005",
+          "body": "{\n  \"id\": \"c4d5e6f7-a8b9-4c0d-e1f2-a3b4c5d6e7f8\",\n  \"product_id\": \"1b2da7cc-b367-4196-8a78-9cfeec21f587\",\n  \"name\": \"Seguro de Vida Premium\",\n  \"created_at\": \"2020-01-01T00:00:00Z\",\n  \"active\": false,\n  \"coverages\": {\n    \"Incêndio\": 500000.00,\n    \"Desastres naturais\": 600000.00,\n    \"Responsabiliadade civil\": 80000.00,\n    \"Roubo\": 100000.00\n  },\n  \"assistances\": [\n    \"Encanador\",\n    \"Eletricista\",\n    \"Chaveiro 24h\",\n    \"Assistência Funerária\"\n  ],\n  \"monthly_premium_amount\": {\n    \"max_amount\": 120.00,\n    \"min_amount\": 60.00,\n    \"suggested_amount\": 80.00\n  }\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Offer 4 - Seguro de Vida Premium (inactive)",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "params",
+              "modifier": "id",
+              "value": "c4d5e6f7-a8b9-4c0d-e1f2-a3b4c5d6e7f8",
+              "invert": false,
+              "operator": "equals"
+            }
+          ],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "callbacks": []
+        },
+        {
+          "uuid": "bb000404-0000-0000-0000-000000000404",
+          "body": "{\n  \"status\": 404,\n  \"message\": \"Offer not found\"\n}",
+          "latency": 0,
+          "statusCode": 404,
+          "label": "Offer not found (fallback)",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "callbacks": []
+        }
+      ],
+      "enabled": true,
+      "responseMode": "RULES"
+    }
+  ],
+  "rootChildren": [
+    { "type": "route", "uuid": "11111111-1111-1111-1111-111111111111" },
+    { "type": "route", "uuid": "22222222-2222-2222-2222-222222222222" }
+  ],
+  "proxyMode": false,
+  "proxyHost": "",
+  "proxyRemovePrefix": false,
+  "tlsOptions": {
+    "enabled": false,
+    "type": "CERT",
+    "pfxPath": "",
+    "certPath": "",
+    "keyPath": "",
+    "caPath": "",
+    "passphrase": ""
+  },
+  "cors": true,
+  "headers": [
+    {
+      "key": "Content-Type",
+      "value": "application/json"
+    }
+  ],
+  "proxyReqHeaders": [
+    { "key": "", "value": "" }
+  ],
+  "proxyResHeaders": [
+    { "key": "", "value": "" }
+  ],
+  "data": [],
+  "callbacks": []
+}
